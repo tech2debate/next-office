@@ -1,0 +1,48 @@
+Install docker and mkcert
+
+mkcert -install
+mkcert 192.168.0.12
+
+
+docker-compose up -d for both yml files
+
+login to https://192.168.0.12:8080/
+setup admin id and password
+
+https://192.168.0.12:8080/settings/apps/tools/onlyoffice
+https://192.168.0.12:8080/settings/admin/onlyoffice
+
+https://192.168.0.12:8081/
+onlyofficejwt
+-
+https://192.168.0.12:8081/
+https://192.168.0.12:8080/
+
+
+
+
+
+Install 
+https://apps.nextcloud.com/apps/notify_push 
+https://192.168.0.12:8080/settings/apps/tools/notify_push
+# php occ notify_push:setup http://192.168.0.12:7867
+
+php occ app:enable notify_push
+php occ notify_push:setup https://192.168.0.12:8080/push
+php occ db:add-missing-indices
+# php occ maintenance:repair --include-expensive
+
+
+  'trusted_proxies' => [
+    '172.19.0.0/16',   // entire docker bridge network or specific IP(s)
+    'nginx-proxy',     // container name also works
+  ],
+  'forwarded_for_headers' => [
+    'HTTP_X_FORWARDED_FOR',
+  ],
+
+  chown -R www-data:www-data /var/www/html/config
+
+  curl -k https://192.168.0.12:8082/api/v1/welcome
+  curl -k http://192.168.0.12:8181/api/v1/welcome
+  

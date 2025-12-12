@@ -1,0 +1,87 @@
+services:
+  db:
+    # UPDATED image version for guaranteed Nextcloud compatibility
+    image: postgres:16
+    container_name: nextcloud-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: ncuser
+      POSTGRES_PASSWORD: ncpass
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - office_net
+
+  redis:
+    image: redis:8.4.0-alpine
+    container_name: nextcloud-redis
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "redispass"]
+    ports:
+      - "6379:6379"
+    networks:
+      - office_net
+
+  nextcloud:
+    image: nextcloud:32.0.3-apache
+    container_name: nextcloud-app
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: ncuser
+      POSTGRES_PASSWORD: ncpass
+      POSTGRES_HOST: db
+      REDIS_HOST: redis
+      REDIS_HOST_PASSWORD: redispass
+      NEXTCLOUD_TRUSTED_DOMAINS: 192.168.0.12
+      NEXTCLOUD_CONFIG_TRUSTED_PROXIES: "nginx-proxy,172.19.0.0/16"
+      OVERWRITEPROTOCOL: https
+      OVERWRITEHOST: "192.168.0.12:8080"
+    volumes:
+      - nextcloud_data:/var/www/html
+    depends_on:
+      - db
+      - redis
+    networks:
+      - office_net
+
+  onlyoffice:
+    image: onlyoffice/documentserver:9.2
+    container_name: onlyoffice
+    restart: unless-stopped
+    environment:
+      - JWT_ENABLED=true
+      - JWT_SECRET=onlyofficejwt
+      - USE_UNAUTHORIZED_STORAGE=true
+    volumes:
+      - onlyoffice_data:/var/www/onlyoffice/Data
+    networks:
+      - office_net
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx-proxy
+    restart: unless-stopped
+    ports:
+      - "8080:443" # Nextcloud via https://192.168.0.12:8080
+      - "8081:444" # OnlyOffice via https://192.168.0.12:8081
+    volumes:
+      - ./certs:/etc/nginx/certs
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - nextcloud
+      - onlyoffice
+    networks: 
+      - office_net
+
+volumes:
+  db_data:
+  nextcloud_data:
+  onlyoffice_data:
+
+networks:
+  office_net:
+    driver: bridge

@@ -1,0 +1,25 @@
+services:
+  notify_push:
+    image: icewind1991/notify_push:1.2.1
+    container_name: nextcloud-notify-push
+    restart: unless-stopped
+    networks:
+      - office_net
+    environment:
+      NEXTCLOUD_URL: "https://192.168.0.12:8080"
+      NEXTCLOUD_ADMIN_USER: "admin"
+      NEXTCLOUD_ADMIN_PASSWORD: "Admin@1234"
+      REDIS_URL: "redis://:redispass@192.168.0.12:6379"
+      DATABASE_URL: "postgres://ncuser:ncpass@192.168.0.12:5432/nextcloud"
+      # DATABASE_URL: "postgres://ncuser:ncpass@db/nextcloud"
+      DATABASE_PREFIX: "oc_"
+      PORT: 7867
+      ALLOW_SELF_SIGNED: true
+    # No ports exposed externally — proxy handles HTTPS
+    ports:
+      - "7867:7867"
+networks:
+  office_net:
+    driver : bridge
+    # external: true
+
